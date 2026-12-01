@@ -518,6 +518,58 @@ section {
   border-radius: 9px 9px 0 0;
   background: var(--color-sage);
 }
+@keyframes mobile-project-orbit {
+  from {
+    transform: perspective(420px) rotateX(68deg) rotateZ(0deg);
+  }
+  to {
+    transform: perspective(420px) rotateX(68deg) rotateZ(360deg);
+  }
+}
+@keyframes mobile-project-orbit-reverse {
+  from {
+    transform: perspective(360px) rotateY(64deg) rotateZ(360deg);
+  }
+  to {
+    transform: perspective(360px) rotateY(64deg) rotateZ(0deg);
+  }
+}
+@media (max-width: 800px) {
+  .project-visual::before,
+  .project-visual::after {
+    position: absolute;
+    z-index: 2;
+    content: "";
+    border: 1px solid rgba(36, 107, 69, 0.48);
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0.72;
+    transform-style: preserve-3d;
+    animation: mobile-project-orbit 12s linear infinite;
+  }
+  .project-visual::before {
+    top: 13%;
+    right: 7%;
+    width: clamp(82px, 25vw, 122px);
+    aspect-ratio: 1;
+    background:
+      radial-gradient(circle at 50% 0%, #246b45 0 4px, transparent 5px);
+  }
+  .project-visual::after {
+    top: 20%;
+    right: 15%;
+    width: clamp(54px, 17vw, 82px);
+    aspect-ratio: 1;
+    border-color: rgba(54, 134, 90, 0.4);
+    animation-name: mobile-project-orbit-reverse;
+    animation-duration: 9s;
+    opacity: 0.62;
+  }
+  .project-nadeem-beef-center::before,
+  .project-nadeem-beef-center::after {
+    opacity: 0.2;
+  }
+}
 .theme-sage {
   background: radial-gradient(ellipse at 20% 15%, #ffffff 0%, #e8f2e9 66%, #d7e8d9 100%);
 }

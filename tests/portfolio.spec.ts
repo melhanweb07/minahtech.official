@@ -235,6 +235,30 @@ test("project cards respond to mouse movement with 3D tilt", async ({
     .not.toBe(centeredTransform);
 });
 
+test("mobile project previews show 3D motion without hover", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const visual = page.locator(".project-visual").first();
+  await expect
+    .poll(() =>
+      visual.evaluate(
+        (element) => getComputedStyle(element, "::before").animationName,
+      ),
+    )
+    .toBe("mobile-project-orbit");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect
+    .poll(() =>
+      visual.evaluate(
+        (element) => getComputedStyle(element, "::before").animationDuration,
+      ),
+    )
+    .toBe("1e-05s");
+});
+
 test.skip("required fields, phone, and email are validated with an honest mailto fallback", async ({
   page,
   context,
