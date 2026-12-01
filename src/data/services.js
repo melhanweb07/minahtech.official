@@ -6,8 +6,14 @@ export const services = [
     description:
       "Professional, responsive websites designed to build credibility and attract customers.",
     icon: "globe",
-    details:
-      "A clear, considered digital home for your business, built to look and work beautifully on every screen.",
+    details: [
+      "Plan and build responsive pages that clearly explain what you offer.",
+      "Create accessible, fast experiences that guide visitors toward contacting or buying.",
+    ],
+    businessImpact: [
+      "Help customers discover your business and trust what they see.",
+      "Keep your business available around the clock, across phones and desktops.",
+    ],
     deliverables: [
       "Responsive development",
       "Performance and accessibility",
@@ -20,8 +26,14 @@ export const services = [
     description:
       "Custom web applications designed to simplify business operations.",
     icon: "app",
-    details:
-      "Turn a complex process into an intuitive tool. We shape the experience around the people who use it.",
+    details: [
+      "Map your day-to-day processes and design practical digital workflows.",
+      "Build custom browser-based tools and connect the systems your team uses.",
+    ],
+    businessImpact: [
+      "Reduce repetitive manual tasks and the errors that come with them.",
+      "Give your team one clear place to manage work, freeing time for customers and decisions.",
+    ],
     deliverables: [
       "Workflow planning",
       "Custom application interfaces",
@@ -34,8 +46,14 @@ export const services = [
     description:
       "Modern mobile experiences that connect businesses with their customers.",
     icon: "phone",
-    details:
-      "Thoughtful mobile products that put your business in your customers' hands.",
+    details: [
+      "Design mobile user journeys and interfaces around your customers' needs.",
+      "Build, test, and support the release of your mobile app experience.",
+    ],
+    businessImpact: [
+      "Make your services and information convenient to access on the go.",
+      "Create another direct way for customers to stay connected with your business.",
+    ],
     deliverables: [
       "Mobile-first product design",
       "Application development",
@@ -48,8 +66,14 @@ export const services = [
     description:
       "Scalable software products built around real business requirements.",
     icon: "layers",
-    details:
-      "From a focused first release to a growing product, we help you turn a useful idea into usable software.",
+    details: [
+      "Define the product and prioritize the core features for a practical first release.",
+      "Build a foundation that can grow with your users and business model.",
+    ],
+    businessImpact: [
+      "Bring a focused version to market sooner and learn from real usage.",
+      "Grow your product in step with customer needs and business opportunities.",
+    ],
     deliverables: [
       "Product and MVP planning",
       "Scalable application architecture",
@@ -61,8 +85,14 @@ export const services = [
     name: "Custom Software Development",
     description: "Technology solutions tailored to unique business workflows.",
     icon: "code",
-    details:
-      "When an off-the-shelf product does not fit, build around the way your business actually works.",
+    details: [
+      "Understand your team's workflows and where generic tools fall short.",
+      "Develop bespoke business software and integrations around the way you work.",
+    ],
+    businessImpact: [
+      "Reduce workarounds and duplicated effort across your operations.",
+      "Help your team complete everyday tasks more consistently.",
+    ],
     deliverables: [
       "Requirements discovery",
       "Bespoke business tools",
@@ -75,8 +105,14 @@ export const services = [
     description:
       "User-focused interfaces that combine aesthetics with functionality.",
     icon: "pen",
-    details:
-      "Bring clarity to every interaction with a design process grounded in your users and your business.",
+    details: [
+      "Map user journeys and create wireframes and interactive prototypes.",
+      "Develop a consistent visual system for your website or product.",
+    ],
+    businessImpact: [
+      "Make your product easier to understand and simpler to use.",
+      "Reduce friction for customers and avoidable support questions.",
+    ],
     deliverables: [
       "User journeys and wireframes",
       "Interactive prototypes",

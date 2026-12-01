@@ -23,19 +23,26 @@ export default function About() {
 
         <Reveal className="about-copy" delay={0.08}>
           <p>{company.positioning}</p>
-          <div className="about-values" aria-label="Our approach">
-            <div>
-              <span>01</span>
-              <strong>Clear Strategy</strong>
-            </div>
-            <div>
-              <span>02</span>
-              <strong>Purposeful Design</strong>
-            </div>
-            <div>
-              <span>03</span>
-              <strong>Reliable Delivery</strong>
-            </div>
+          <div className="about-purpose">
+            <article aria-labelledby="about-mission-title">
+              <h3 id="about-mission-title">Our mission</h3>
+              <p>{company.mission}</p>
+            </article>
+            <article aria-labelledby="about-vision-title">
+              <h3 id="about-vision-title">Our vision</h3>
+              <p>{company.vision}</p>
+            </article>
+          </div>
+          <div className="about-values" aria-label="Why work with us">
+            {company.trustPoints.map((point, index) => (
+              <div key={point.title}>
+                <span>0{index + 1}</span>
+                <div>
+                  <strong>{point.title}</strong>
+                  <p>{point.description}</p>
+                </div>
+              </div>
+            ))}
           </div>
           <a className="text-link" href="#contact">
             Work with {company.name} <ArrowUpRight size={17} />

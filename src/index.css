@@ -465,6 +465,9 @@ section {
   grid-column: span 7;
   min-width: 0;
   position: relative;
+  transform-style: preserve-3d;
+  transform-origin: center;
+  will-change: transform;
   background: var(--color-surface);
   border: 1px solid #bfd1c3;
   border-radius: 12px;
@@ -491,7 +494,6 @@ section {
   box-shadow:
     0 0 0 4px #e5f1e7,
     0 14px 34px #172d2219;
-  transform: translateY(-3px);
 }
 .project-card:nth-child(4n + 2),
 .project-card:nth-child(4n + 3) {
@@ -509,6 +511,8 @@ section {
 .project-visual {
   position: relative;
   isolation: isolate;
+  transform: translateZ(14px);
+  transform-style: preserve-3d;
   height: clamp(280px, 27.4vw, 394px);
   overflow: hidden;
   border-radius: 9px 9px 0 0;
@@ -700,6 +704,8 @@ section {
   color: var(--color-heading);
 }
 .project-info {
+  position: relative;
+  transform: translateZ(8px);
   padding: 20px 18px 18px;
 }
 .project-overline {
@@ -966,18 +972,47 @@ section {
   font-size: 15px;
   line-height: 1.85;
 }
+.about-purpose {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 23px;
+}
+.about-purpose article {
+  min-width: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+.about-purpose h3 {
+  margin: 0 0 7px;
+  color: var(--color-primary);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 500;
+}
+.about-purpose p,
+.about-values p {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 11px;
+  line-height: 1.75;
+}
 .about-values {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  margin: 28px 0 26px;
+  gap: 14px;
+  margin: 23px 0 26px;
   padding-block: 18px;
   border-block: 1px solid var(--color-border);
 }
-.about-values div {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+.about-values > div {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+  min-width: 0;
+}
+.about-values > div > div {
   min-width: 0;
 }
 .about-values span {
@@ -986,6 +1021,8 @@ section {
   font-size: 10px;
 }
 .about-values strong {
+  display: block;
+  margin-bottom: 4px;
   color: var(--color-heading);
   font-family: var(--font-display);
   font-size: 12px;
@@ -1014,11 +1051,52 @@ section {
 .service-details > div {
   padding-top: 18px;
 }
-.service-details p {
+.service-detail-block + .service-detail-block {
+  margin-top: 16px;
+}
+.service-detail-block h4 {
+  margin: 0 0 6px;
+  color: var(--color-heading);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
+}
+.service-details .service-detail-block p {
   margin: 0;
   font-size: 12px;
   line-height: 1.8;
   color: var(--color-text);
+}
+.service-details .service-point-list {
+  display: grid;
+  gap: 7px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.service-details .service-point-list li {
+  position: relative;
+  display: block;
+  padding-left: 14px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.service-details .service-point-list li::before {
+  position: absolute;
+  top: 0.67em;
+  left: 1px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-secondary);
+  content: "";
+}
+.service-details .service-deliverables-heading {
+  margin: 18px 0 0;
+  color: var(--color-heading);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 500;
 }
 .service-details ul {
   list-style: none;
@@ -2465,14 +2543,16 @@ section {
   .about-copy > p {
     font-size: 13px;
   }
+  .about-purpose {
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
   .about-values {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 14px;
   }
-  .about-values div {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 12px;
+  .about-values > div {
+    grid-template-columns: 22px minmax(0, 1fr);
   }
   .services-grid {
     display: grid;

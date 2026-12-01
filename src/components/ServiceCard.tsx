@@ -73,7 +73,23 @@ export default function ServiceCard({
             transition={{ duration: 0.25 }}
           >
             <div>
-              <p>{service.details}</p>
+              <div className="service-detail-block">
+                <h4>What we do</h4>
+                <ul className="service-point-list">
+                  {service.details.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="service-detail-block service-impact">
+                <h4>How it helps your business</h4>
+                <ul className="service-point-list">
+                  {service.businessImpact.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <h4 className="service-deliverables-heading">Included</h4>
               <ul>
                 {service.deliverables.map((item) => (
                   <li key={item}>

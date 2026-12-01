@@ -21,7 +21,8 @@ export type Service = {
   name: string;
   description: string;
   icon: "globe" | "app" | "phone" | "layers" | "code" | "pen";
-  details: string;
+  details: string[];
+  businessImpact: string[];
   deliverables: string[];
 };
 

@@ -148,6 +148,9 @@ test("navigation, service details, and contact links work", async ({
   await expect(service).toContainText("Interactive prototypes");
   await expect(page.locator("#about-title")).toContainText("Built for business.");
   await expect(page.locator("#about-title")).toContainText("Designed for impact.");
+  await expect(page.locator("#about-mission-title")).toBeVisible();
+  await expect(page.locator("#about-vision-title")).toBeVisible();
+  await expect(page.locator(".about-values > div")).toHaveCount(3);
   await service.getByRole("link", { name: "Let's talk about it" }).click();
   await expect(page).toHaveURL(/#contact$/);
   await expect(page.locator(".contact-form-wrap")).toHaveCount(0);
@@ -171,6 +174,65 @@ test("navigation, service details, and contact links work", async ({
     "aria-current",
     "location",
   );
+});
+
+test("each service explains its work and business value", async ({ page }) => {
+  await page.goto("/#services");
+  const cards = page.locator(".service-item");
+  await expect(cards).toHaveCount(6);
+  for (let index = 0; index < 6; index += 1) {
+    const card = cards.nth(index);
+    await card.locator("h3 button").click();
+    await expect(
+      card.getByRole("heading", { name: "What we do" }),
+    ).toBeVisible();
+    await expect(
+      card.getByRole("heading", { name: "How it helps your business" }),
+    ).toBeVisible();
+    await expect(card.locator(".service-impact .service-point-list li")).toHaveCount(2);
+  }
+});
+
+test("About trust points do not overlap at mobile widths", async ({ page }) => {
+  for (const width of [320, 375, 540, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/#about");
+    const points = page.locator(".about-values > div");
+    await expect(points).toHaveCount(3);
+    for (const point of await points.all()) {
+      const title = await point.locator("strong").boundingBox();
+      const description = await point.locator("p").boundingBox();
+      expect(title, `trust-point title at ${width}px`).not.toBeNull();
+      expect(description, `trust-point description at ${width}px`).not.toBeNull();
+      expect(description!.y, `trust-point text at ${width}px`).toBeGreaterThanOrEqual(
+        title!.y + title!.height,
+      );
+    }
+  }
+});
+
+test("project cards respond to mouse movement with 3D tilt", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const card = page.locator(".project-card").first();
+  await card.hover();
+  await page.waitForTimeout(250);
+  const centeredTransform = await card.evaluate(
+    (element) => getComputedStyle(element).transform,
+  );
+  const bounds = await card.boundingBox();
+  if (!bounds) throw new Error("Project card is not visible");
+  await page.mouse.move(
+    bounds.x + bounds.width * 0.85,
+    bounds.y + bounds.height * 0.2,
+  );
+  await expect
+    .poll(() =>
+      card.evaluate((element) => getComputedStyle(element).transform),
+    )
+    .not.toBe(centeredTransform);
 });
 
 test.skip("required fields, phone, and email are validated with an honest mailto fallback", async ({

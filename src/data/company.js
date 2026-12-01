@@ -3,6 +3,24 @@ export const company = {
   founder: "Mohamed Melhan",
   positioning:
     "Affordable, professional, and reliable technology solutions for businesses ready to move forward.",
+  mission:
+    "Make dependable, thoughtfully designed technology accessible to businesses—solving real problems and supporting sustainable growth.",
+  vision:
+    "A future where every ambitious business can use digital tools to serve customers better, work smarter, and grow with confidence.",
+  trustPoints: [
+    {
+      title: "Clear communication",
+      description: "Straightforward planning, regular updates, and a real person to reach.",
+    },
+    {
+      title: "Solutions shaped around you",
+      description: "Technology and recommendations chosen for your goals—not one-size-fits-all.",
+    },
+    {
+      title: "Quality from start to finish",
+      description: "Careful attention to usability, performance, and dependable delivery.",
+    },
+  ],
   message: "Building Digital Experiences That Move Businesses Forward.",
   description: "Building digital solutions that help businesses grow.",
   logo: "/images/minahtech logo without name.png",

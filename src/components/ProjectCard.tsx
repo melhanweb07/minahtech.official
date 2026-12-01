@@ -1,6 +1,7 @@
-import { useRef, useState, type Ref } from "react";
+import { useRef, useState, type PointerEvent, type Ref } from "react";
 import {
   m as motion,
+  useSpring,
   useReducedMotion,
   useScroll,
   useTransform,
@@ -105,6 +106,20 @@ export default function ProjectCard({
   ref?: Ref<HTMLElement>;
 }) {
   const reduced = useReducedMotion();
+  const rotateX = useSpring(0, { stiffness: 180, damping: 24, mass: 0.6 });
+  const rotateY = useSpring(0, { stiffness: 180, damping: 24, mass: 0.6 });
+  const resetTilt = () => {
+    rotateX.set(0);
+    rotateY.set(0);
+  };
+  const updateTilt = (event: PointerEvent<HTMLElement>) => {
+    if (reduced || event.pointerType !== "mouse") return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width;
+    const y = (event.clientY - bounds.top) / bounds.height;
+    rotateX.set((0.5 - y) * 8);
+    rotateY.set((x - 0.5) * 10);
+  };
   const projectVisual = <ProjectVisual project={project} eager={index < 2} />;
   return (
     <motion.article
@@ -112,6 +127,15 @@ export default function ProjectCard({
       className="project-card"
       initial={{ opacity: 0, y: reduced ? 0 : 24 }}
       whileInView={{ opacity: 1, y: 0 }}
+      whileHover={reduced ? undefined : { scale: 1.012, z: 14 }}
+      style={{
+        rotateX,
+        rotateY,
+        transformPerspective: 1100,
+        transformStyle: "preserve-3d",
+      }}
+      onPointerMove={updateTilt}
+      onPointerLeave={resetTilt}
       exit={{ opacity: 0 }}
       viewport={{ once: true, amount: 0.08 }}
       transition={{ duration: reduced ? 0.01 : 0.5, delay: (index % 2) * 0.09 }}
