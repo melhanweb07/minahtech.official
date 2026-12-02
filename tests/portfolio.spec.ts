@@ -27,6 +27,46 @@ async function revealPage(page: Page) {
   await page.waitForTimeout(150);
 }
 
+test.beforeEach(async ({ page }, testInfo) => {
+  if (testInfo.title !== "opening video can be skipped before website appears") {
+    await page.addInitScript(() => {
+      sessionStorage.setItem("minahtech-opening-seen", "true");
+    });
+  }
+});
+
+test("opening video can be skipped before website appears", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const intro = page.getByRole("dialog", { name: "MINAH TECH" });
+  await expect(intro).toBeVisible();
+  await expect(intro.locator("video")).toHaveAttribute(
+    "src",
+    "/images/opening.mp4",
+  );
+  await expect(
+    page.getByRole("heading", {
+      name: "Driven by Innovation. Dedicated to Your Growth.",
+    }),
+  ).toBeHidden();
+  await intro.getByRole("button", { name: "Skip intro" }).click();
+  await expect(intro).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", {
+      name: "Driven by Innovation. Dedicated to Your Growth.",
+    }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        sessionStorage.getItem("minahtech-opening-seen"),
+      ),
+    )
+    .toBe("true");
+  await page.reload();
+  await expect(page.getByRole("dialog", { name: "MINAH TECH" })).toHaveCount(0);
+});
+
 test("shows the supplied projects and filters the work", async ({
   page,
 }) => {
