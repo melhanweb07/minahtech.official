@@ -1,6 +1,6 @@
 # MINAH TECH
 
-A static, single-page React portfolio. Built with Vite, Tailwind CSS v4, Framer Motion, and Lucide. No backend, database, authentication, analytics, or runtime content API calls.
+A React portfolio built with Vite, Tailwind CSS v4, Framer Motion, and Lucide. Firebase Authentication and Cloud Firestore power the public enquiry form and private admin inbox.
 
 ## Run And Build
 
@@ -18,7 +18,7 @@ The complete deployable site is in `dist/`. The existing Vite configuration bund
 
 | File                       | Content                                                                                  |
 | -------------------------- | ---------------------------------------------------------------------------------------- |
-| `src/data/company.js`      | Company details, external logo, contact endpoint, WhatsApp URL, and social URLs          |
+| `src/data/company.js`      | Company details, external logo, contact details, WhatsApp URL, and social URLs           |
 | `src/data/projects.js`     | Completed projects, categories, copy, image paths, supplied technologies, and live links |
 | `src/data/services.js`     | Six services, descriptions, expandable details, and deliverables                         |
 | `src/data/testimonials.js` | Client-approved reviews and optional video testimonials                                  |
@@ -72,25 +72,37 @@ YouTube watch, short, and embed URLs and Vimeo video URLs are normalized to thei
 
 ## Contact Form
 
-By default, `company.formEndpoint` is empty. The form validates locally and opens an email draft containing the enquiry. The visitor must send it in their mail client. The page explicitly says the enquiry has not been sent, and provides an alternate mail link and a copy-details button. Nothing is stored locally or on a server by this site.
+The form validates enquiries and stores them in the Firebase project's `messages` collection. A success message appears only after Firestore accepts the write; if it fails, the visitor's entries remain available to retry, with an email fallback.
 
-For direct submission, create a form in your own Formspree account, authorize your destination email, and set:
+The private inbox is available at `/admin`. It uses Google sign-in, requires the verified admin email configured in `src/lib/firebase.ts`, and displays the latest 100 enquiries. Firestore Security Rules independently restrict reads and message updates/deletions to that verified account; public users can only create validated enquiry documents. Keep the admin email in `src/lib/firebase.ts` and `firestore.rules` in sync.
 
-```js
-formEndpoint: "https://formspree.io/f/YOUR_REAL_FORM_ID";
+### Firebase setup and deployment
+
+The client Firebase configuration in `src/lib/firebase.ts` is a public web-app configuration, not a server credential. Do not put service-account keys in the website. In the Firebase Console for the configured project:
+
+1. Create/enable Cloud Firestore.
+2. Enable Google as a Firebase Authentication provider.
+3. Add the production domain (and local development domain, if needed) to Authentication's authorized domains.
+4. Ensure the configured admin Google account uses the matching verified email.
+
+After signing in to the Firebase CLI with an account that can deploy to the project, deploy the Hosting app and rules together:
+
+```sh
+firebase login
+firebase use minah-tech-f4fda
+npm run build
+firebase deploy --only hosting,firestore:rules
 ```
 
-Submission uses `POST` with `FormData` and `Accept: application/json`. There is a 20-second timeout, loading state, validation, failure recovery, and success only after a successful HTTP response. Data goes to your chosen third-party provider, not a custom database. A compatible static form service can be substituted if it supports cross-origin multipart POST and successful 2xx responses. No API secret belongs in this public static site.
-
-An actual provider account was not supplied, so live email delivery through Formspree must be verified after configuration. Automated tests use a stubbed endpoint; they do not submit real enquiries.
+Do not deploy the rules before enabling Firestore and confirming the authorized admin email. Automated browser tests exercise validation and the protected admin sign-in screen; configure Firebase and verify a real submission and inbox read in the project before announcing live collection.
 
 ## Deployment
 
 - Vercel: import the repository. `vercel.json` defines the build and output directory.
 - Netlify: import the repository or deploy `dist/`. Build settings and cache headers are in `netlify.toml`.
-- Firebase Hosting: run `npm run build`, select your Firebase project with the Firebase CLI, then run `firebase deploy --only hosting`. `firebase.json` serves only static files.
+- Firebase Hosting: follow the Firebase setup and deployment steps above. `firebase.json` serves the built site and rewrites `/admin` to the app.
 
-No client router or rewrite is needed: every navigation destination is a same-page anchor. Do not deploy source assets or the whole repository in place of `dist/`.
+Public-site navigation uses same-page anchors; Firebase Hosting rewrites `/admin` to the app entry point. Do not deploy source assets or the whole repository in place of `dist/`.
 
 ## SEO And Accessibility
 
@@ -105,4 +117,4 @@ npx playwright install --with-deps chromium
 npx playwright test
 ```
 
-Tests cover project filters, dialogs, navigation, mobile overflow, service selection, required fields, email and phone validation, the honest email fallback, provider success/failure states, video/carousel fixtures, and automated axe accessibility checks. Test-only reviews are intercepted in the browser; they are never included in production data.
+Tests cover project filters, dialogs, navigation, mobile overflow, service selection, required fields, email and phone validation, the protected admin sign-in screen, video/carousel fixtures, and automated axe accessibility checks. Browser tests do not submit real enquiries or verify live Firebase rules.

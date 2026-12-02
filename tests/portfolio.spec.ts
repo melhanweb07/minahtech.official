@@ -193,7 +193,10 @@ test("navigation, service details, and contact links work", async ({
   await expect(page.locator(".about-values > div")).toHaveCount(3);
   await service.getByRole("link", { name: "Let's talk about it" }).click();
   await expect(page).toHaveURL(/#contact$/);
-  await expect(page.locator(".contact-form-wrap")).toHaveCount(0);
+  await expect(page.locator(".contact-form-wrap")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tell us about your project" })).toBeVisible();
+  await expect(page.locator(".contact-gallery-card")).toHaveCount(8);
+  await expect(page.getByLabel("Service Required")).toHaveValue("UI/UX Design");
   await expect(page.getByRole("link", { name: "minahtech26@gmail.com" })).toBeVisible();
   await expect(page.getByRole("link", { name: "+91 9600159063" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "MINAH TECH social media" }).getByRole("link")).toHaveCount(4);
@@ -214,6 +217,34 @@ test("navigation, service details, and contact links work", async ({
     "aria-current",
     "location",
   );
+});
+
+test("contact form validates required enquiry fields before submitting", async ({
+  page,
+}) => {
+  await page.goto("/#contact");
+  await page.getByRole("button", { name: /Let's Discuss Your Project/ }).click();
+  await expect(page.locator(".field-error")).toHaveCount(5);
+  await expect(page.getByLabel("Full Name")).toBeFocused();
+  await completeForm(page);
+  await page.getByLabel("Email Address").fill("invalid-email");
+  await page.getByLabel("Phone Number").fill("abc");
+  await page.getByRole("button", { name: /Let's Discuss Your Project/ }).click();
+  await expect(page.locator(".field-error")).toHaveCount(2);
+  await expect(page.getByLabel("Email Address")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel("Phone Number")).toHaveAttribute("aria-invalid", "true");
+});
+
+test("admin route opens a protected sign-in page without the opening intro", async ({
+  page,
+}) => {
+  await page.goto("/admin");
+  await expect(page.getByRole("heading", { name: "Enquiry inbox" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "MINAH TECH" })).toHaveCount(0);
+  await expect(page.locator(".site-content")).toHaveCount(0);
+  const scan = await new AxeBuilder({ page }).withTags(tags).analyze();
+  expect(scan.violations).toEqual([]);
 });
 
 test("each service explains its work and business value", async ({ page }) => {
@@ -297,99 +328,6 @@ test("mobile project previews show 3D motion without hover", async ({
       ),
     )
     .toBe("1e-05s");
-});
-
-test.skip("required fields, phone, and email are validated with an honest mailto fallback", async ({
-  page,
-  context,
-}) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  const submissions: string[] = [];
-  page.on("request", (request) => {
-    if (request.method() === "POST") submissions.push(request.url());
-  });
-  await page.goto("/#contact");
-  await page
-    .getByRole("button", { name: "Let's Discuss Your Project" })
-    .click();
-  await expect(page.locator(".field-error")).toHaveCount(5);
-  await expect(page.getByLabel("Full Name")).toBeFocused();
-  await completeForm(page);
-  await page.getByLabel("Email Address").fill("invalid-email");
-  await page.getByLabel("Phone Number").fill("abc");
-  await page
-    .getByRole("button", { name: "Let's Discuss Your Project" })
-    .click();
-  await expect(page.locator(".field-error")).toHaveCount(2);
-  await expect(page.getByLabel("Email Address")).toHaveAttribute(
-    "aria-invalid",
-    "true",
-  );
-  await completeForm(page);
-  await page
-    .getByRole("button", { name: "Let's Discuss Your Project" })
-    .click();
-  await expect(page.getByText("Your email draft is ready.")).toBeVisible();
-  await expect(page.getByText(/No enquiry has been sent yet/)).toBeVisible();
-  const href = await page
-    .getByRole("link", { name: "Open email app" })
-    .getAttribute("href");
-  expect(decodeURIComponent(href || "")).toContain("test@example.com");
-  expect(href).toContain("mailto:minahtech26@gmail.com");
-  await page.getByRole("button", { name: "Copy project details" }).click();
-  await expect(page.getByText(/Project details copied/)).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
-    "Browser Test",
-  );
-  expect(submissions).toEqual([]);
-});
-
-test.skip("configured form service shows loading, preserves failures, and confirms accepted enquiries", async ({
-  page,
-}) => {
-  await page.route("**/src/data/company.js*", async (route) => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace(
-      /formEndpoint:\s*['"]['"]/,
-      "formEndpoint: 'https://formspree.io/f/browser-test-only'",
-    );
-    await route.fulfill({ response, body });
-  });
-  let attempts = 0;
-  await page.route(
-    "https://formspree.io/f/browser-test-only",
-    async (route) => {
-      attempts += 1;
-      expect(route.request().method()).toBe("POST");
-      expect(route.request().postData()).toContain("test@example.com");
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      await route.fulfill({
-        status: attempts === 1 ? 422 : 200,
-        contentType: "application/json",
-        body: attempts === 1 ? '{"error":"test failure"}' : '{"ok":true}',
-      });
-    },
-  );
-  await page.goto("/#contact");
-  await completeForm(page);
-  await page
-    .getByRole("button", { name: "Let's Discuss Your Project" })
-    .click();
-  await expect(
-    page.getByRole("button", { name: "Sending your enquiry..." }),
-  ).toBeDisabled();
-  await expect(page.getByText("Your enquiry has not been sent.")).toBeVisible();
-  await expect(page.getByLabel("Full Name")).toHaveValue("Browser Test");
-  await page
-    .getByRole("button", { name: "Let's Discuss Your Project" })
-    .click();
-  await expect(
-    page.getByText("Your enquiry was accepted by our form service.", {
-      exact: false,
-    }),
-  ).toBeVisible();
-  await expect(page.getByLabel("Full Name")).toHaveValue("");
-  expect(attempts).toBe(2);
 });
 
 test("genuine-review carousel infrastructure and on-demand videos work with test-only fixtures", async ({

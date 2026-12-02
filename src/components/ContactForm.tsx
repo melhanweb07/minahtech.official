@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowUpRight,
   CheckCircle2,
-  Copy,
   LoaderCircle,
-  Mail,
 } from "lucide-react";
 import { company } from "../data/company";
 import { services } from "../data/services";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { db } from "../lib/firebase";
 
 type Fields = {
   name: string;
@@ -17,7 +17,7 @@ type Fields = {
   service: string;
   message: string;
 };
-type Status = "idle" | "sending" | "success" | "email-ready" | "error";
+type Status = "idle" | "sending" | "success" | "error";
 const empty: Fields = {
   name: "",
   business: "",
@@ -61,9 +61,7 @@ export default function ContactForm({
   );
   const [status, setStatus] = useState<Status>("idle");
   const [feedback, setFeedback] = useState("");
-  const [copyFeedback, setCopyFeedback] = useState("");
   const form = useRef<HTMLFormElement>(null);
-  const pendingRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (selectedService.name) {
@@ -71,17 +69,11 @@ export default function ContactForm({
       setErrors((current) => ({ ...current, service: undefined }));
     }
   }, [selectedService]);
-  useEffect(() => () => pendingRequest.current?.abort(), []);
-
-  const brief = `Hello ${company.name},\n\nI'd like to discuss a project.\n\nName: ${values.name.trim()}\nCompany: ${values.business.trim() || "Not specified"}\nEmail: ${values.email.trim()}\nPhone: ${values.phone.trim()}\nService: ${values.service}\n\nProject description:\n${values.message.trim()}\n\nThank you!`;
-  const mailto = `mailto:${company.email}?subject=${encodeURIComponent(`Project enquiry: ${values.service || "New project"}`)}&body=${encodeURIComponent(brief)}`;
-
   function update(field: keyof Fields, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
     if (errors[field])
       setErrors((current) => ({ ...current, [field]: undefined }));
     if (status !== "idle" && status !== "sending") setStatus("idle");
-    setCopyFeedback("");
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -97,65 +89,29 @@ export default function ContactForm({
       )?.focus();
       return;
     }
-    if (!company.formEndpoint.trim()) {
-      setStatus("email-ready");
-      window.location.href = mailto;
-      return;
-    }
     setStatus("sending");
     setFeedback("");
-    const controller = new AbortController();
-    pendingRequest.current = controller;
-    const timeout = window.setTimeout(() => controller.abort(), 20000);
     try {
-      const payload = new FormData();
-      Object.entries(values).forEach(([key, value]) =>
-        payload.append(key, value.trim()),
-      );
-      payload.append(
-        "_subject",
-        `${company.name} project enquiry: ${values.service}`,
-      );
-      payload.append("_gotcha", "");
-      const response = await fetch(company.formEndpoint, {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: payload,
-        signal: controller.signal,
+      await addDoc(collection(db, "messages"), {
+        name: values.name.trim(),
+        business: values.business.trim(),
+        email: values.email.trim(),
+        phone: values.phone.trim(),
+        service: values.service,
+        message: values.message.trim(),
+        createdAt: serverTimestamp(),
+        status: "new",
       });
-      if (!response.ok)
-        throw new Error(
-          "The form service could not deliver your enquiry. Please try again or email us directly.",
-        );
       setStatus("success");
       setValues(empty);
       setFeedback(
-        "Thank you for reaching out. Your enquiry was accepted by our form service. We look forward to discussing your project.",
+        "Thank you for reaching out. Your enquiry has been sent to MINAH TECH. We look forward to discussing your project.",
       );
     } catch (error) {
+      console.error("Could not save contact enquiry to Firebase.", error);
       setStatus("error");
       setFeedback(
-        error instanceof TypeError
-          ? "We could not reach the form service. Check your connection, try again, or email us directly."
-          : error instanceof Error && error.name !== "AbortError"
-            ? error.message
-            : "The request timed out. Your details are still here. Please try again or email us directly.",
-      );
-    } finally {
-      window.clearTimeout(timeout);
-      pendingRequest.current = null;
-    }
-  }
-
-  async function copyBrief() {
-    try {
-      await navigator.clipboard.writeText(brief);
-      setCopyFeedback(
-        "Project details copied. Paste them into an email or WhatsApp message.",
-      );
-    } catch {
-      setCopyFeedback(
-        `Clipboard access is unavailable. Please send your enquiry directly to ${company.email}.`,
+        "We couldn't save your enquiry. Your details are still here—please try again or email us directly.",
       );
     }
   }
@@ -284,31 +240,9 @@ export default function ContactForm({
         </button>
       </fieldset>
       <p className="form-privacy">
-        {company.formEndpoint
-          ? "Your enquiry is sent securely through our form provider."
-          : "This form opens your email app with your project details. Nothing is submitted until you send."}
+        Your details are stored securely and only the authorised MINAH TECH admin can view enquiries.
       </p>
       <div aria-live="polite" aria-atomic="true">
-        {status === "email-ready" && (
-          <div className="form-feedback">
-            <Mail size={22} />
-            <div>
-              <h3>Your email draft is ready.</h3>
-              <p>
-                Send it from your email app to complete your enquiry. If nothing
-                opened, use the options below. No enquiry has been sent yet.
-              </p>
-              <div className="feedback-actions">
-                <a href={mailto} className="text-link">
-                  Open email app <ArrowUpRight size={14} />
-                </a>
-                <button type="button" className="text-link" onClick={copyBrief}>
-                  Copy project details <Copy size={14} />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
         {status === "success" && (
           <div className="form-feedback">
             <CheckCircle2 size={24} />
@@ -323,13 +257,12 @@ export default function ContactForm({
             <div>
               <h3>Your enquiry has not been sent.</h3>
               <p>{feedback}</p>
-              <a href={mailto} className="text-link">
+              <a href={`mailto:${company.email}`} className="text-link">
                 Send by email instead <ArrowUpRight size={14} />
               </a>
             </div>
           </div>
         )}
-        {copyFeedback && <p className="copy-feedback">{copyFeedback}</p>}
       </div>
     </form>
   );

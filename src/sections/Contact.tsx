@@ -5,8 +5,6 @@ import { Reveal } from "../components/Motion";
 import ContactForm from "../components/ContactForm";
 import SocialMark from "../components/SocialMark";
 
-const showContactForm = false;
-
 export default function Contact({
   selectedService,
 }: {
@@ -18,9 +16,7 @@ export default function Contact({
       className="contact-section section-space"
       aria-labelledby="contact-title"
     >
-      <div
-        className={`page-shell contact-grid ${showContactForm ? "" : "contact-grid--form-hidden"}`}
-      >
+      <div className="page-shell contact-grid">
         <Reveal className="contact-copy">
           <p className="eyebrow">
             <span className="section-number">05</span> LET'S MAKE IT HAPPEN
@@ -87,34 +83,31 @@ export default function Contact({
             <br />A real person on the other side.
           </p>
         </Reveal>
-        {!showContactForm && (
-          <div
-            className="contact-gallery"
-            role="group"
-            aria-label="MINAH TECH project gallery"
-          >
-            <div className="contact-gallery-ring">
-              {projects.map((project) => (
-                <figure
-                  className={`contact-gallery-card contact-gallery-card--${project.imageType} contact-gallery-card--${project.id}`}
-                  key={project.id}
-                >
-                  <img
-                    src={project.image}
-                    alt={project.imageAlt}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </figure>
-              ))}
-            </div>
-          </div>
-        )}
-        {showContactForm && (
-          <Reveal className="contact-form-wrap" delay={0.1}>
-            <ContactForm selectedService={selectedService} />
-          </Reveal>
-        )}
+        <Reveal className="contact-form-wrap" delay={0.1}>
+          <h3 className="contact-form-title">Tell us about your project</h3>
+          <ContactForm selectedService={selectedService} />
+        </Reveal>
+      </div>
+      <div
+        className="contact-gallery contact-gallery--wide page-shell"
+        role="group"
+        aria-label="MINAH TECH project gallery"
+      >
+        <div className="contact-gallery-ring">
+          {projects.map((project) => (
+            <figure
+              className={`contact-gallery-card contact-gallery-card--${project.imageType} contact-gallery-card--${project.id}`}
+              key={project.id}
+            >
+              <img
+                src={project.image}
+                alt={project.imageAlt}
+                loading="lazy"
+                decoding="async"
+              />
+            </figure>
+          ))}
+        </div>
       </div>
     </section>
   );

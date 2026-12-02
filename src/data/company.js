@@ -30,7 +30,6 @@ export const company = {
   phoneHref: "tel:+919600159063",
   whatsappUrl:
     "https://wa.me/919600159063?text=Hello%20MINAH%20TECH%2C%20I%20am%20interested%20in%20your%20services.",
-  formEndpoint: "", // Example: https://formspree.io/f/YOUR_FORM_ID. Empty uses email.
   copyrightYear: 2026,
   socials: [
     {
