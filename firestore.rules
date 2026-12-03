@@ -29,8 +29,8 @@ service cloud.firestore {
         && data.phone is string
         && data.phone.size() >= 7
         && data.phone.size() <= 30
-        && data.service is string
-        && data.service in [
+        && data['service'] is string
+        && data['service'] in [
           'Website Development',
           'Web Application Development',
           'Mobile Application Development',
