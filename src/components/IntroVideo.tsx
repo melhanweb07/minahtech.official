@@ -29,9 +29,28 @@ export default function IntroVideo({
   onComplete: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(true);
-  const [muted, setMuted] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(false);
   const reduced = useReducedMotion();
+
+  useEffect(() => {
+    if (!open) return;
+    const video = videoRef.current;
+    if (!video) return;
+
+    video.muted = false;
+    setMuted(false);
+    void video.play().then(
+      () => setPlaying(true),
+      (error: unknown) => {
+        console.info(
+          "Audible autoplay was blocked; use the play control to start the intro with sound.",
+          error,
+        );
+        setPlaying(false);
+      },
+    );
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

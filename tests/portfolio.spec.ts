@@ -40,10 +40,27 @@ test("opening video can be skipped before website appears", async ({ page }) => 
   await page.goto("/");
   const intro = page.getByRole("dialog", { name: "MINAH TECH" });
   await expect(intro).toBeVisible();
+  await expect(intro).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(intro.locator("video")).toHaveCSS("border-top-width", "0px");
+  await expect(intro.locator("video")).toHaveCSS("box-shadow", "none");
+  await expect(intro.locator(".opening-intro-top p")).toHaveCSS(
+    "color",
+    "rgb(23, 45, 34)",
+  );
   await expect(intro.locator("video")).toHaveAttribute(
     "src",
     "/images/opening.mp4",
   );
+  const desktopVideoBounds = await intro.locator("video").boundingBox();
+  expect(desktopVideoBounds).not.toBeNull();
+  expect(desktopVideoBounds!.width / desktopVideoBounds!.height).toBeCloseTo(
+    9 / 16,
+    1,
+  );
+  await expect(intro.getByRole("button", { name: "Skip intro" })).toBeVisible();
+  await expect(
+    intro.getByRole("button", { name: /Pause intro video|Play intro video/ }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", {
       name: "Driven by Innovation. Dedicated to Your Growth.",
@@ -65,6 +82,52 @@ test("opening video can be skipped before website appears", async ({ page }) => 
     .toBe("true");
   await page.reload();
   await expect(page.getByRole("dialog", { name: "MINAH TECH" })).toHaveCount(0);
+});
+
+test("opening video layout fits mobile screens and keeps controls visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    sessionStorage.removeItem("minahtech-opening-seen");
+  });
+  await page.goto("/");
+  const intro = page.getByRole("dialog", { name: "MINAH TECH" });
+  const videoBounds = await intro.locator("video").boundingBox();
+  const introBounds = await intro.boundingBox();
+  expect(videoBounds).not.toBeNull();
+  expect(introBounds).not.toBeNull();
+  expect(videoBounds!.x).toBe(0);
+  expect(videoBounds!.y).toBe(0);
+  expect(videoBounds!.width).toBe(375);
+  expect(videoBounds!.height).toBe(812);
+  await expect(intro.getByRole("button", { name: "Skip intro" })).toBeInViewport();
+  await expect(
+    intro.getByRole("button", { name: /Pause intro video|Play intro video/ }),
+  ).toBeInViewport();
+  const taglineBounds = await intro.locator(".opening-intro-bottom > p").boundingBox();
+  expect(taglineBounds).not.toBeNull();
+  expect(taglineBounds!.y).toBeGreaterThan(812 / 2);
+});
+
+test("intro stays unmuted when audible autoplay is blocked", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {
+    sessionStorage.removeItem("minahtech-opening-seen");
+    HTMLMediaElement.prototype.play = function () {
+      return Promise.reject(new DOMException("Autoplay blocked", "NotAllowedError"));
+    };
+  });
+  await page.goto("/");
+
+  const intro = page.getByRole("dialog", { name: "MINAH TECH" });
+  const video = intro.locator("video");
+  await expect(video).toHaveJSProperty("muted", false);
+  await expect(video).toHaveJSProperty("muted", false);
+  await expect(
+    intro.getByRole("button", { name: "Mute intro sound" }),
+  ).toBeVisible();
 });
 
 test("shows the supplied projects and filters the work", async ({
@@ -179,12 +242,11 @@ test("navigation, service details, and contact links work", async ({
     .getByRole("link", { name: "Services" })
     .click();
   await expect(page).toHaveURL(/#services$/);
+  await page.getByRole("button", { name: "Page 6: UI/UX Design" }).click();
   const service = page
     .locator(".service-item")
     .filter({ has: page.getByRole("heading", { name: "UI/UX Design" }) });
-  await service
-    .getByRole("button", { name: "UI/UX Design", exact: true })
-    .click();
+  await expect(service.getByRole("heading", { name: "What we do" })).toBeVisible();
   await expect(service).toContainText("Interactive prototypes");
   await expect(page.locator("#about-title")).toContainText("Built for business.");
   await expect(page.locator("#about-title")).toContainText("Designed for impact.");
@@ -219,6 +281,85 @@ test("navigation, service details, and contact links work", async ({
   );
 });
 
+test("contact project gallery shows a hover photo trail and restores the circle", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#contact");
+  const gallery = page.getByRole("group", { name: "MINAH TECH project gallery" });
+  const ring = gallery.locator(".contact-gallery-ring");
+  await expect(gallery.locator(".contact-gallery-card")).toHaveCount(8);
+  await expect(ring).toHaveCSS("animation-name", "contact-gallery-rotate");
+
+  const bounds = await gallery.boundingBox();
+  if (!bounds) throw new Error("Contact project gallery is not visible");
+  await gallery.dispatchEvent("pointermove", {
+    pointerType: "mouse",
+    clientX: bounds.x + bounds.width * 0.35,
+    clientY: bounds.y + bounds.height * 0.45,
+  });
+  await expect(gallery.locator(".contact-gallery-trail-photo")).toHaveCount(1);
+  await page.waitForTimeout(130);
+  await gallery.dispatchEvent("pointermove", {
+    pointerType: "mouse",
+    clientX: bounds.x + bounds.width * 0.55,
+    clientY: bounds.y + bounds.height * 0.6,
+  });
+  await expect(gallery.locator(".contact-gallery-trail-photo")).toHaveCount(2);
+  await expect(gallery.locator(".contact-gallery-card")).toHaveCount(8);
+
+  await gallery.dispatchEvent("pointerleave");
+  await expect(gallery.locator(".contact-gallery-trail-photo")).toHaveCount(0);
+  await expect(gallery.locator(".contact-gallery-card")).toHaveCount(8);
+  await expect(ring).toHaveCSS("animation-name", "contact-gallery-rotate");
+});
+
+test("contact form silk sheen follows hover and touch, then fades when released", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#contact");
+  const silk = page.locator(".contact-form-silk");
+  await silk.scrollIntoViewIfNeeded();
+  await expect(silk).toHaveAttribute("data-silk-active", "false");
+
+  const desktopBounds = await silk.boundingBox();
+  if (!desktopBounds) throw new Error("Contact form panel is not visible");
+  await page.mouse.move(
+    desktopBounds.x + desktopBounds.width * 0.7,
+    desktopBounds.y + desktopBounds.height * 0.35,
+  );
+  await expect(silk).toHaveAttribute("data-silk-active", "true");
+  expect(
+    Number.parseFloat(
+      await silk.evaluate((element) =>
+        getComputedStyle(element).getPropertyValue("--silk-x"),
+      ),
+    ),
+  ).toBeCloseTo(70);
+  await page.mouse.move(0, 0);
+  await expect(silk).toHaveAttribute("data-silk-active", "false");
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileBounds = await silk.boundingBox();
+  if (!mobileBounds) throw new Error("Mobile contact form panel is not visible");
+  await silk.dispatchEvent("pointerdown", {
+    pointerType: "touch",
+    clientX: mobileBounds.x + mobileBounds.width * 0.3,
+    clientY: mobileBounds.y + mobileBounds.height * 0.6,
+  });
+  await expect(silk).toHaveAttribute("data-silk-active", "true");
+  expect(
+    Number.parseFloat(
+      await silk.evaluate((element) =>
+        getComputedStyle(element).getPropertyValue("--silk-x"),
+      ),
+    ),
+  ).toBeCloseTo(30);
+  await silk.dispatchEvent("pointerup", { pointerType: "touch" });
+  await expect(silk).toHaveAttribute("data-silk-active", "false");
+});
+
 test("contact form validates required enquiry fields before submitting", async ({
   page,
 }) => {
@@ -249,11 +390,17 @@ test("admin route opens a protected sign-in page without the opening intro", asy
 
 test("each service explains its work and business value", async ({ page }) => {
   await page.goto("/#services");
-  const cards = page.locator(".service-item");
-  await expect(cards).toHaveCount(6);
+  const pages = page.locator(".services-book-pages button");
+  await expect(pages).toHaveCount(6);
+  await expect(page.locator(".service-item")).toHaveCount(1);
   for (let index = 0; index < 6; index += 1) {
-    const card = cards.nth(index);
-    await card.locator("h3 button").click();
+    if (index > 0) {
+      await page.getByRole("button", { name: "Next service" }).click();
+    }
+    const card = page.locator(".service-item");
+    await expect(card.locator(".service-top > span")).toHaveText(
+      `0${index + 1}`,
+    );
     await expect(
       card.getByRole("heading", { name: "What we do" }),
     ).toBeVisible();
@@ -261,7 +408,60 @@ test("each service explains its work and business value", async ({ page }) => {
       card.getByRole("heading", { name: "How it helps your business" }),
     ).toBeVisible();
     await expect(card.locator(".service-impact .service-point-list li")).toHaveCount(2);
+    await expect(card.getByRole("heading", { name: "Included" })).toBeVisible();
+    await expect(card.getByRole("link", { name: "Let's talk about it" })).toBeVisible();
+    await expect(card.getByRole("button", { name: /Explore service|A little less detail/ })).toHaveCount(0);
   }
+  await expect(page.getByRole("button", { name: "Next service" })).toBeDisabled();
+  await page.getByRole("button", { name: "Page 1: Website Development" }).click();
+  await expect(page.locator(".service-top > span")).toHaveText("01");
+  await expect(page.getByRole("button", { name: "Previous service" })).toBeDisabled();
+});
+
+test("services book flips and can be swiped on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 307, height: 844 });
+  await page.goto("/#services");
+  const book = page.locator(".services-book");
+  await expect(book.locator(".service-item")).toHaveCount(1);
+  const serviceCard = page.locator(".service-item");
+  await expect
+    .poll(() =>
+      serviceCard.evaluate((card) =>
+        getComputedStyle(card).gridTemplateColumns.trim().split(/\s+/).length,
+      ),
+    )
+    .toBe(1);
+  const contentFits = await serviceCard
+    .locator(".service-book-right")
+    .evaluate((content) => content.scrollWidth <= content.clientWidth + 1);
+  expect(contentFits).toBe(true);
+  await page.getByRole("button", { name: "Next service" }).click();
+  await expect(page.locator(".service-top > span")).toHaveText("02");
+  await page.getByRole("button", { name: "Previous service" }).click();
+  await expect(page.locator(".service-top > span")).toHaveText("01");
+
+  await book.dispatchEvent("pointerdown", {
+    pointerType: "touch",
+    clientX: 310,
+    clientY: 400,
+  });
+  await book.dispatchEvent("pointerup", {
+    pointerType: "touch",
+    clientX: 220,
+    clientY: 405,
+  });
+  await expect(page.locator(".service-top > span")).toHaveText("02");
+  await book.dispatchEvent("pointerdown", {
+    pointerType: "touch",
+    clientX: 220,
+    clientY: 405,
+  });
+  await book.dispatchEvent("pointerup", {
+    pointerType: "touch",
+    clientX: 310,
+    clientY: 400,
+  });
+  await expect(page.locator(".service-top > span")).toHaveText("01");
 });
 
 test("About trust points do not overlap at mobile widths", async ({ page }) => {
