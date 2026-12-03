@@ -67,6 +67,33 @@ function displayDate(timestamp: Timestamp | null) {
     : "Date unavailable";
 }
 
+function getSignInErrorMessage(error: unknown) {
+  const code =
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    typeof error.code === "string"
+      ? error.code
+      : "";
+
+  switch (code) {
+    case "auth/unauthorized-domain":
+      return "This website domain is not authorized in Firebase. Add minahtech-official.vercel.app under Authentication > Settings > Authorized domains, then try again.";
+    case "auth/popup-blocked":
+      return "Your browser blocked the Google sign-in popup. Allow popups for this site and try again.";
+    case "auth/popup-closed-by-user":
+      return "The Google sign-in window closed before sign-in finished. Try again and keep the popup open.";
+    case "auth/operation-not-allowed":
+      return "Google sign-in is disabled for this Firebase project. Enable the Google provider in Firebase Authentication.";
+    case "auth/network-request-failed":
+      return "Firebase could not be reached. Check your internet connection and try again.";
+    default:
+      return code
+        ? `Sign-in failed (${code}). Check the Firebase Authentication settings and try again.`
+        : "Sign-in failed. Check the Firebase Authentication settings and try again.";
+  }
+}
+
 export default function Admin() {
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -163,9 +190,7 @@ export default function Admin() {
       }
     } catch (error) {
       console.error("Google admin sign-in failed.", error);
-      setAuthError(
-        "Sign-in failed. Make sure Google sign-in is enabled for this Firebase project and try again.",
-      );
+      setAuthError(getSignInErrorMessage(error));
     } finally {
       setSigningIn(false);
     }

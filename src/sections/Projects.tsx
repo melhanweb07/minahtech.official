@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type PointerEvent as ReactPointerEvent } from "react";
 import { AnimatePresence, m as motion } from "framer-motion";
 import { ArrowDown } from "lucide-react";
 import { projects, projectFilters } from "../data/projects";
@@ -9,6 +9,21 @@ import ProjectModal from "../components/ProjectModal";
 import { Reveal } from "../components/Motion";
 
 const completedProjects = projects.filter((project) => project.completed);
+
+function followHeading(event: ReactPointerEvent<HTMLHeadingElement>) {
+  const heading = event.currentTarget;
+  const bounds = heading.getBoundingClientRect();
+  const x = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
+  const y = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
+  const distance = event.pointerType === "touch" ? 4 : 7;
+  heading.style.setProperty("--follow-x", `${x * distance}px`);
+  heading.style.setProperty("--follow-y", `${y * distance}px`);
+}
+
+function resetHeading(event: ReactPointerEvent<HTMLHeadingElement>) {
+  event.currentTarget.style.setProperty("--follow-x", "0px");
+  event.currentTarget.style.setProperty("--follow-y", "0px");
+}
 
 export default function Projects() {
   const [filter, setFilter] = useState("All Work");
@@ -29,7 +44,19 @@ export default function Projects() {
           <span className="eyebrow-slash">/</span> INDEPENDENT DIGITAL STUDIO
         </p>
         <div className="projects-heading-row">
-          <h1 id="projects-title">
+          <h1
+            id="projects-title"
+            className="projects-heading-follow"
+            onPointerMove={(event) => {
+              if (event.pointerType !== "touch" || event.buttons > 0) {
+                followHeading(event);
+              }
+            }}
+            onPointerDown={followHeading}
+            onPointerUp={resetHeading}
+            onPointerLeave={resetHeading}
+            onPointerCancel={resetHeading}
+          >
             Driven by Innovation. Dedicated to Your Growth.
           </h1>
           <p>

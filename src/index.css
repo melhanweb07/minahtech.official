@@ -67,6 +67,77 @@ body {
   min-height: 100vh;
   transform-origin: center top;
 }
+.pond-ripple-layer {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.pond-ripple {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, #b9e8c82b 0%, #b9e8c800 72%);
+  pointer-events: none;
+  animation: pond-ripple-clear 1.35s linear forwards;
+}
+.pond-ripple::before,
+.pond-ripple::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  border: 1px solid #36865a66;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #36865a12;
+  animation: pond-ripple-wave 1.15s cubic-bezier(0.16, 0.7, 0.25, 1) forwards;
+}
+.pond-ripple::after {
+  border-color: #83c99a55;
+  animation-delay: 0.14s;
+}
+.pond-ripple.is-click {
+  width: 30px;
+  height: 30px;
+  background: radial-gradient(circle, #b9e8c83d 0%, #b9e8c800 72%);
+}
+.pond-ripple.is-click::before {
+  border-color: #246b4577;
+}
+.pond-ripple.is-click::after {
+  border-color: #36865a66;
+}
+.pond-ripple.is-touch {
+  width: 38px;
+  height: 38px;
+  background: radial-gradient(circle, #b9e8c844 0%, #b9e8c800 74%);
+}
+.pond-ripple.is-touch::before {
+  border-color: #246b4577;
+}
+.pond-ripple.is-touch::after {
+  border-color: #36865a66;
+}
+@keyframes pond-ripple-wave {
+  0% {
+    opacity: 0.5;
+    transform: scale(0.35);
+  }
+  70% {
+    opacity: 0.2;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+@keyframes pond-ripple-clear {
+  to {
+    visibility: hidden;
+  }
+}
 .opening-intro {
   position: fixed;
   z-index: 300;
@@ -457,6 +528,13 @@ section {
   letter-spacing: -0.065em;
   margin: 0;
   white-space: normal;
+}
+.projects-heading-follow {
+  --follow-x: 0px;
+  --follow-y: 0px;
+  transform: translate3d(var(--follow-x), var(--follow-y), 0);
+  transition: transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  will-change: transform;
 }
 .projects-heading-row h1 .accent {
   padding-left: 2px;
@@ -2582,6 +2660,9 @@ section {
     font-size: clamp(40px, 12.3vw, 63px);
     letter-spacing: -0.065em;
   }
+  .projects-heading-follow {
+    transition-duration: 180ms;
+  }
   .projects-heading-row > p {
     font-size: 12px;
     margin-top: 15px;
@@ -2946,8 +3027,12 @@ section {
     scroll-behavior: auto !important;
   }
   .browser-window,
-  .project-photo {
+  .project-photo,
+  .projects-heading-follow {
     transition: none;
+  }
+  .pond-ripple-layer {
+    display: none;
   }
 }
 

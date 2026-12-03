@@ -330,6 +330,88 @@ test("mobile project previews show 3D motion without hover", async ({
     .toBe("1e-05s");
 });
 
+test("pond ripple follows mouse movement and clicks, and respects reduced motion", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.mouse.move(380, 260);
+  await expect(page.locator(".pond-ripple")).toHaveCount(1);
+  await page.mouse.click(400, 280);
+  await expect(page.locator(".pond-ripple.is-click")).toHaveCount(1);
+  await expect
+    .poll(() => page.locator(".pond-ripple").count())
+    .toBeGreaterThan(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".pond-ripple-layer")).toBeHidden();
+  await page.mouse.move(500, 300);
+  await expect(page.locator(".pond-ripple.is-click")).toHaveCount(0);
+});
+
+test("pond ripple responds to touch taps and finger movement", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.evaluate(() => {
+    document.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        pointerType: "touch",
+        pointerId: 1,
+        clientX: 120,
+        clientY: 180,
+        bubbles: true,
+      }),
+    );
+    document.dispatchEvent(
+      new PointerEvent("pointermove", {
+        pointerType: "touch",
+        pointerId: 1,
+        clientX: 160,
+        clientY: 210,
+        bubbles: true,
+      }),
+    );
+  });
+  await expect(page.locator(".pond-ripple.is-click.is-touch")).toHaveCount(1);
+  await expect(page.locator(".pond-ripple.is-touch")).toHaveCount(2);
+});
+
+test("projects headline follows pointer and touch movement", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const heading = page.getByRole("heading", {
+    name: "Driven by Innovation. Dedicated to Your Growth.",
+  });
+  const bounds = await heading.boundingBox();
+  if (!bounds) throw new Error("Projects heading is not visible");
+
+  await heading.dispatchEvent("pointermove", {
+    pointerType: "mouse",
+    clientX: bounds.x + bounds.width * 0.9,
+    clientY: bounds.y + bounds.height * 0.2,
+  });
+  await expect(heading).toHaveCSS("transform", /matrix\(/);
+  await expect(heading).not.toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+
+  await heading.dispatchEvent("pointerdown", {
+    pointerType: "touch",
+    buttons: 1,
+    clientX: bounds.x + bounds.width * 0.1,
+    clientY: bounds.y + bounds.height * 0.8,
+  });
+  await expect(heading).not.toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
+  await heading.dispatchEvent("pointerup", {
+    pointerType: "touch",
+    buttons: 0,
+    clientX: bounds.x + bounds.width * 0.1,
+    clientY: bounds.y + bounds.height * 0.8,
+  });
+});
+
 test("genuine-review carousel infrastructure and on-demand videos work with test-only fixtures", async ({
   page,
 }) => {

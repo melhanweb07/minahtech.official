@@ -15,6 +15,7 @@ import Contact from "./sections/Contact";
 import Admin from "./sections/Admin";
 import Footer from "./components/Footer";
 import WhatsAppButton from "./components/WhatsAppButton";
+import PondRipple from "./components/PondRipple";
 import IntroVideo, {
   markIntroSeen,
   shouldShowIntro,
@@ -82,6 +83,7 @@ export default function App() {
                 <WhatsAppButton />
               </aside>
             </motion.div>
+            <PondRipple />
             <IntroVideo open={introVisible} onComplete={finishIntro} />
           </>
         )}

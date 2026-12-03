@@ -82,7 +82,7 @@ The client Firebase configuration in `src/lib/firebase.ts` is a public web-app c
 
 1. Create/enable Cloud Firestore.
 2. Enable Google as a Firebase Authentication provider.
-3. Add the production domain (and local development domain, if needed) to Authentication's authorized domains.
+3. Add `minahtech-official.vercel.app` and any custom production domain to Authentication's authorized domains. Add `localhost` for local development; Vercel preview deployment hostnames must also be authorized if signing in from previews.
 4. Ensure the configured admin Google account uses the matching verified email.
 
 After signing in to the Firebase CLI with an account that can deploy to the project, deploy the Hosting app and rules together:
