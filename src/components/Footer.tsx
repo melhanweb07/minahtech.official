@@ -2,6 +2,7 @@ import { ArrowUp, ArrowUpRight } from "lucide-react";
 import { company, navigation } from "../data/company";
 import Brand, { BrandMark } from "./Brand";
 import SocialMark from "./SocialMark";
+import PwaExperience from "./PwaExperience";
 
 export default function Footer() {
   return (
@@ -84,6 +85,9 @@ export default function Footer() {
             &copy; {company.copyrightYear} {company.name}. All rights reserved.
           </p>
           <p>Built with purpose. By {company.name}.</p>
+        </div>
+        <div className="pwa-footer-install">
+          <PwaExperience />
         </div>
       </div>
     </footer>
