@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "minahtech-pwa";
-const BUILD_ID = "mxlq8c6u-453c3c16";
+const BUILD_ID = "mxlxartc-cb477dd1";
 const APP_CACHE = `${CACHE_PREFIX}-app-${BUILD_ID}`;
 const STATIC_CACHE = `${CACHE_PREFIX}-static-${BUILD_ID}`;
 const PRECACHE = [
