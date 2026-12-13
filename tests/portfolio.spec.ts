@@ -388,6 +388,19 @@ test("admin route opens a protected sign-in page without the opening intro", asy
   expect(scan.violations).toEqual([]);
 });
 
+test("footer admin link opens the protected inbox from the website", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Footer navigation" })
+    .getByRole("link", { name: "Admin" })
+    .click();
+
+  await expect(page).toHaveURL(/\/admin\/?$/);
+  await expect(page.getByRole("heading", { name: "Enquiry inbox" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+});
+
 test("each service explains its work and business value", async ({ page }) => {
   await page.goto("/#services");
   const pages = page.locator(".services-book-pages button");

@@ -21,6 +21,7 @@ export default function Footer() {
                 {item.label}
               </a>
             ))}
+            <a href="/admin">Admin</a>
           </nav>
           <div className="footer-social">
             <p className="footer-label">ELSEWHERE</p>
